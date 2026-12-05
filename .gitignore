@@ -1,0 +1,5 @@
+build*/
+JUCE/
+.vs/
+.vscode/
+*.user

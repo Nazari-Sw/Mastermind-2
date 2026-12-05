@@ -1,0 +1,48 @@
+name: Build Mastermind 2
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            config: -A x64
+          - name: macOS
+            os: macos-latest
+            config: -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          - name: Linux
+            os: ubuntu-22.04
+            config: -G Ninja -DCMAKE_BUILD_TYPE=Release
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dependencias de Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libasound2-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxext-dev libfreetype6-dev
+
+      - name: Configurar
+        shell: bash
+        run: cmake -B build ${{ matrix.config }}
+
+      - name: Compilar
+        shell: bash
+        run: cmake --build build --config Release --parallel
+
+      - name: Firma ad-hoc (macOS)
+        if: runner.os == 'macOS'
+        run: codesign --force --deep -s - "build/Mastermind2_artefacts/Release/VST3/Mastermind 2.vst3"
+
+      - name: Subir VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mastermind2-VST3-${{ matrix.name }}
+          path: build/Mastermind2_artefacts/Release/VST3/
